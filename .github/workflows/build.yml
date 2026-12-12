@@ -1,0 +1,53 @@
+name: Build & Release NetPulse
+
+on:
+  push:
+    branches: [ "main" ]
+    tags: [ "v*" ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Descargar codigo
+        uses: actions/checkout@V4;
+      - name: Instalar dependencias graficas en Linux
+        if: matrix.os == 'ubuntu-latest'
+        run: sudo apt-get update && sudo apt-get install -y libgtk-3-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev libxkbcommon-dev libssl-dev
+
+      - name: Instalar Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Compilar version Release
+        run: cargo build --release
+
+      - name: Preparar binario Windows
+        if: matrix.os == 'windows-latest'
+        run: Copy-Item target\release\netpulse.exe netpulse-windows-x64.exe
+
+      - name: Preparar binario Linux
+        if: matrix.os == 'ubuntu-latest'
+        run: cp target/release/netpulse netpulse-linux-x64
+
+      - name: Subir Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.os == 'windows-latest' && 'netpulse-windows-x64' || 'netpulse-linux-x64' }}
+          path: ${{ matrix.os == 'windows-latest' && 'netpulse-windows-x64.exe' || 'netpulse-linux-x64' }}
+
+      - name: Publicar en GitHub Releases (cuando hay tag v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            netpulse-windows-x64.exe
+            netpulse-linux-x64
+          generate_release_notes: true
