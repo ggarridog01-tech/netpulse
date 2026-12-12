@@ -18,7 +18,7 @@ jobs:
 
     steps:
       - name: Descargar codigo
-        uses: actions/checkout@V4;
+        uses: actions/checkout@v4
       - name: Instalar dependencias graficas en Linux
         if: matrix.os == 'ubuntu-latest'
         run: sudo apt-get update && sudo apt-get install -y libgtk-3-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev libxkbcommon-dev libssl-dev
@@ -51,3 +51,4 @@ jobs:
             netpulse-windows-x64.exe
             netpulse-linux-x64
           generate_release_notes: true
+
